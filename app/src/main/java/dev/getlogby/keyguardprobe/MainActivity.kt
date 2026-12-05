@@ -15,7 +15,8 @@ import android.widget.TextView
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetPublicKeyCredentialOption
-import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import java.security.SecureRandom
 import java.text.SimpleDateFormat
@@ -23,6 +24,7 @@ import java.util.Date
 import java.util.Locale
 
 class MainActivity : Activity() {
+    private val mainScope = MainScope()
     private lateinit var output: TextView
     private val credentialProviderAction =
         "android.service.credentials.CredentialProviderService"
@@ -80,6 +82,11 @@ class MainActivity : Activity() {
 
         setContentView(root)
         refreshInventory()
+    }
+
+    override fun onDestroy() {
+        mainScope.cancel()
+        super.onDestroy()
     }
 
     private fun append(message: String) {
@@ -163,7 +170,7 @@ class MainActivity : Activity() {
             return
         }
 
-        lifecycleScope.launch {
+        mainScope.launch {
             try {
                 val manager = CredentialManager.create(this@MainActivity)
                 val response = manager.getCredential(this@MainActivity, request)
